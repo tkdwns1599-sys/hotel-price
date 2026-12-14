@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 카드 기준 호텔 진짜 결제가</title>
+<meta name="description" content="아고다·호텔스닷컴·트립닷컴 가격에 내 카드 할인 코드와 해외결제 수수료를 반영해 실제 결제가를 비교하는 무료 계산기">
+<meta name="claude:search" content="호텔 예약 사이트별 표시 가격에 내가 가진 카드의 할인 코드와 공용 쿠폰, 해외결제 수수료를 반영해 실제 결제가 순으로 비교하고, 찾은 할인코드가 아직 유효한지 확인하는 계산기. 카드를 고르고 사이트별 가격을 넣으면 가장 싼 조합과 결제 방법을 알려준다. 흰 바탕에 주황 강조의 깔끔한 모바일 계산 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161a);--ink:light-dark(#15171c,#eef0f3);--mute:light-dark(#62666f,#a3a8b2);--line:light-dark(#e6e7ea,#2b2f36);--soft:light-dark(#f4f5f7,#1d2026);--acc:#ff5a2c;--good:light-dark(#0b7a43,#4fd38c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.w{max-width:880px;margin:0 auto;padding:0 18px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:0 0 10px;font-weight:900;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 4px}
+p{margin:0 0 10px}
+.small{font-size:13px;color:var(--mute)}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff;padding:30px 0 26px}
+header .small{color:#ffe3d8}
+header p{max-width:36em;font-size:17px}
+</style>
+<header>
+ <div class="w">
+  <div class="small">시제품 v0.2 · 할인 정보 일부 공식 확인 (2026년 12월 14일)</div>
+  <h1>표시가 말고,<br>내 카드로 실제 내는 돈.</h1>
+  <p>가진 카드를 고르고 사이트별 가격만 넣으면, 쓸 수 있는 할인 코드와 해외결제 수수료까지 반영해 진짜 싼 곳을 알려드려요.</p>
+ </div>
+</header>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border-radius:99px;padding:0 14px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+label{display:grid;gap:4px;font-size:14px}
+</style>
+<section>
+ <div class="w">
+  <h2>1. 내 카드</h2>
+  <p class="small">가지고 있는 카드를 모두 눌러 주세요. 법인·체크·선불카드는 대부분 제외돼요.</p>
+  <div class="chips" id="cards"></div>
+  <div class="grid2">
+   <label>여행지<select id="dest"></select></label>
+   <label>해외결제 수수료(%) · 내 카드 기준<input id="fee" type="number" step="0.1" value="1.3" inputmode="decimal"></label>
+   <label>세금·봉사료 비율(%) · 할인은 보통 세금 뺀 객실값에만<input id="tax" type="number" step="1" value="10" inputmode="numeric"></label>
+  </div>
+ </div>
+</section>
+
+<style>
+.sites{display:grid;gap:10px;margin-top:10px}
+.site{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.site b{font-size:15px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.chk input{width:20px;min-height:20px}
+@media(max-width:560px){.site{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.site .chk{grid-column:1/-1}}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+</style>
+<section>
+ <div class="w">
+  <h2>2. 사이트별 표시 가격</h2>
+  <p class="small">같은 호텔·날짜·객실·취소조건으로, 결제 직전에 보이는 세금 포함 총액(원)을 넣어 주세요. 안 본 곳은 비워 두면 돼요.</p>
+  <div class="sites" id="sites"></div>
+  <div class="row"><button type="button" id="sample">예시 값 넣기</button><button type="button" id="clear">지우기</button></div>
+  <p class="small" id="sampleNote"></p>
+ </div>
+</section>
+
+<style>
+.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;margin-top:10px}
+@media(max-width:560px){.ck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ck button{grid-column:1/-1}}
+.verdict{margin-top:12px;padding:14px;border-radius:10px;background:var(--soft);border-left:6px solid var(--mute)}
+.verdict.ok{border-color:var(--good)}.verdict.no{border-color:#d33}.verdict.warn{border-color:#e0a100}
+.verdict b{font-size:17px}
+.addf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.mine{margin-top:12px;display:grid;gap:6px}
+.mine div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+</style>
+<section>
+ <div class="w">
+  <h2>3. 찾은 쿠폰 확인</h2>
+  <p class="small">블로그나 카페에서 본 할인코드를 넣으면, 아직 쓸 수 있는지와 내 카드로 받을 수 있는지 알려드려요. 실제로 먹히는지는 결제 화면에서 최종 확인해야 해요.</p>
+  <div class="ck">
+   <select id="ckSite" aria-label="사이트"></select>
+   <input id="ckCode" placeholder="할인코드 (예: SSCARD7)" autocapitalize="characters" aria-label="할인코드">
+   <button type="button" id="ckBtn">확인</button>
+  </div>
+  <div id="ckOut"></div>
+  <div class="mine" id="mine"></div>
+ </div>
+</section>
+
+<style>
+.best{padding:18px;border-radius:12px;background:var(--soft);border-left:6px solid var(--acc);margin:12px 0 16px}
+.best .big{font-size:clamp(26px,5vw,36px);font-weight:900;line-height:1.15}
+.best .save{color:var(--good);font-weight:700}
+.res{display:grid;gap:8px}
+.r{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px}
+.r .n{font-weight:900;color:var(--mute)}
+.r .p{font-weight:900;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.r .how{font-size:13px;color:var(--mute);margin-top:4px}
+.r.top{border-color:var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);margin-right:4px}
+</style>
+<section>
+ <div class="w">
+  <h2>4. 결과</h2>
+  <div id="out"><p class="small">카드를 고르고 가격을 하나 이상 넣으면 결과가 나와요.</p></div>
+ </div>
+</section>
+
+<style>
+.list{margin:8px 0 0;padding-left:20px}
+.list li{margin-bottom:6px}
+details{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+summary{cursor:pointer;font-weight:700}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+</style>
+<section>
+ <div class="w">
+  <h2>결제 전 체크</h2>
+  <ul class="list">
+   <li><b>할인은 한 예약에 하나만</b> 붙어요. 코드·간편결제·카드 할인은 겹치지 않아요.</li>
+   <li><b>카드 번호를 직접 입력</b>하세요. 삼성페이·카카오페이로 불러오면 카드 할인이 빠질 수 있어요. 무이자 할부를 고르면 빠지는 경우도 있어요.</li>
+   <li><b>해외 사이트에서 원화로 결제하지 마세요.</b> 이중환전(DCC)으로 5~10%가 더 붙을 수 있어요. 카드 할인은 대부분 달러 결제 조건이에요.</li>
+   <li><b>취소 조건까지 같은지</b> 보세요. 환불 불가 요금이 싸 보여도 같은 상품이 아니에요.</li>
+   <li><b>예약 후 24시간 안에</b> 다른 사이트를 한 번 더 보세요. 같은 조건으로 더 싸면 최저가 보장을 신청할 수 있어요. 캡처와 URL을 남겨 두세요.</li>
+  </ul>
+  <details>
+   <summary>계산에 쓴 할인 정보 보기</summary>
+   <p class="small" style="margin-top:8px">'공식'은 2026년 12월 14일 카드사·예약 사이트 공식 페이지에서 확인한 항목이고, '미검증'은 11월 20일 블로그 정리 기준이에요. 예산 소진·제외 호텔·국가별 조건이 있어 결제 화면에서 할인 줄이 뜨는지 꼭 확인하세요.</p>
+   <div class="scroll"><table><thead><tr><th>사이트</th><th>대상</th><th>할인</th><th>한도</th><th>조건</th><th>확인</th></tr></thead><tbody id="promo"></tbody></table></div>
+  </details>
+  <p class="small" style="margin-top:14px">이 계산은 참고용이에요. 실제 금액은 각 사이트 결제 화면이 기준이에요. 입력한 카드와 가격은 이 브라우저에만 저장되고 서버로 보내지 않아요.</p>
+  <p class="small">할인 정보가 바뀌었거나 틀린 곳을 발견하면 알려 주세요.</p>
+ </div>
+</section>
+
+<script>
+{
+const CARDS=['현대','KB국민','신한','삼성','롯데','하나','우리','BC','토스뱅크','마스터 월드엘리트','아멕스'];
+const DESTS=['일본','태국','미국','베트남','말레이시아','유럽','국내','기타'];
+const SITES=[
+ {id:'agoda',name:'아고다',usd:true},
+ {id:'hotels',name:'호텔스닷컴',usd:true},
+ {id:'trip',name:'트립닷컴',usd:false,newbie:true},
+ {id:'booking',name:'부킹닷컴',usd:false},
+ {id:'direct',name:'호텔 공식',usd:false}
+];
+const A10=['태국','미국','말레이시아'];
+const agodaCard=(c)=>({site:'agoda',who:c,until:'2026-12-31',rate:d=>A10.includes(d)?10:7,cap:null,cond:'카드사 전용 페이지로 접속 후 카드번호 직접 입력 · 태국·미국·말레이시아 10%, 그 외 7% (하나카드는 10% 국가가 매달 바뀜)'});
+const PROMOS=[
+ ...['현대','신한','롯데','하나','우리'].map(agodaCard),
+ {...agodaCard('KB국민'),cond:'카드사 전용 페이지 · 국내 숙소도 가능 · 같은 유형 객실 1개만'},
+ {site:'agoda',who:'마스터 월드엘리트',rate:()=>16,cap:60*1450,cond:'전용 페이지 접속 후 2시간 안에 결제 · 최대 $60'},
+ {site:'hotels',who:'모두',code:'LP005',rate:()=>5,cap:null,cond:'누구나 쓰는 코드 · 체인호텔 제외'},
+ {site:'hotels',who:'현대',until:'2026-12-31',rate:()=>10,cap:null,cond:'블로그마다 10%·15%로 달라 낮은 쪽으로 계산'},
+ {site:'hotels',who:'롯데',until:'2026-12-31',rate:()=>8,cap:null,cond:'블로그마다 8%·11%로 달라 낮은 쪽으로 계산'},
+ {site:'hotels',who:'신한',until:'2027-01-31',rate:()=>8,cap:70*1450,min:220*1450,usd:true,verified:true,src:'https://www.shinhancard.com/pconts/html/benefit/event/2014060_2239.html',cond:'신한 마스터카드(플래티넘·월드)만 · World 등급은 13% · 결제 USD220 이상 · 최대 USD70 · 선결제만 · 네이버페이 등 간편결제 제외'},
+ {site:'hotels',who:'BC',code:'BC10',until:'2026-12-31',rate:()=>10,cap:null,cond:'해외 호텔 · 지금 결제 선택'},
+ {site:'hotels',who:'토스뱅크',code:'TBCARD',rate:()=>10,cap:null,cond:'토스뱅크 카드 결제'},
+ {site:'hotels',who:'삼성',code:'SSCARD7',until:'2026-12-31',rate:()=>7,cap:null,cond:'~12/31 예약'},
+ {site:'hotels',who:'하나',rate:()=>7,cap:null,cond:'전용 코드'},
+ {site:'hotels',who:'아멕스',rate:()=>8,cap:null,cond:'USD 결제'},
+ {site:'hotels',who:'마스터 월드엘리트',rate:()=>8,cap:null,cond:'한국 발급 마스터카드'},
+ {site:'hotels',who:'KB국민',code:'10KBCARD',until:'2026-12-31',rate:()=>10,cap:null,usd:true,verified:true,src:'https://hotels.com/kbcard',cond:'KB국민 개인카드 · 전용 페이지 · USD 결제 · 고객당 5회 · 리워드 적립 불가'},
+ {site:'trip',who:'KB국민',code:'KBTPH6',rate:()=>6,cap:null,usd:true,verified:true,src:'https://m.kbcard.com/BON/DVIEW/MBBMCXHIABNC0026?evntSerno=284952',cond:'KB국민 국내외겸용 개인카드 · KB 전용 트립닷컴 페이지 · USD 결제 · 상시'},
+ {site:'trip',who:'신규회원',rate:()=>10,cap:null,cond:'트립닷컴 첫 호텔 예약 · 최대 10%'}
+];
+const EXPIRED=[
+ {site:'agoda',code:'LP12AGD1',rate:12,until:'2026-11-30',cond:'해외 숙소 12% · 최대 $30'},
+ {site:'agoda',code:'EARLY12AGD1',rate:12,until:'2026-11-30',cond:'2027년 상반기 숙박 12% · 최대 $50'},
+ {site:'hotels',code:'SPECIAL10',rate:10,until:'2026-11-30',cond:'누구나 10%'}
+];
+const now=new Date();const TODAY=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={cards:[],dest:'일본',fee:1.3,tax:10,prices:{},newbie:false,custom:[]};
+try{const s=JSON.parse(localStorage.getItem('hotelcalc')||'null');if(s)st={...st,...s,prices:{...(s.prices||{})},custom:Array.isArray(s.custom)?s.custom:[]}}catch(e){}
+const save=()=>{try{localStorage.setItem('hotelcalc',JSON.stringify(st))}catch(e){}};
+
+$('cards').innerHTML=CARDS.map(c=>`<button type="button" class="chip" data-c="${c}" aria-pressed="${st.cards.includes(c)}">${c}</button>`).join('');
+$('dest').innerHTML=DESTS.map(d=>`<option ${d===st.dest?'selected':''}>${d}</option>`).join('');
+$('fee').value=st.fee;$('tax').value=st.tax;
+$('sites').innerHTML=SITES.map(s=>`<div class="site"><b>${s.name}</b><input type="number" inputmode="numeric" step="1000" placeholder="총액(원)" data-s="${s.id}" value="${st.prices[s.id]??''}" aria-label="${s.name} 가격">${s.newbie?`<label class="chk"><input type="checkbox" id="newbie" ${st.newbie?'checked':''}>첫 예약</label>`:`<span class="chk small">${s.usd?'달러 결제 시 할인':'원화 결제'}</span>`}</div>`).join('');
+$('promo').innerHTML=PROMOS.map(p=>`<tr><td>${SITES.find(s=>s.id===p.site).name}</td><td>${esc(p.who)}${p.code?` · ${p.code}`:''}</td><td>${p.site==='agoda'&&p.who!=='마스터 월드엘리트'?'7~10%':p.rate()+'%'}</td><td>${p.cap?won(p.cap):'-'}</td><td>${esc(p.cond)}${p.until?` · ${p.until}까지`:''}</td><td>${p.verified?`<a href="${p.src}" target="_blank" rel="noopener">공식</a>`:'미검증'}</td></tr>`).join('');
+
+function options(site,price){
+ const room=price/(1+st.tax/100);
+ const list=[{label:'할인 없이',disc:0,how:'표시가 그대로',fee:0}];
+ const customs=st.custom.map(c=>({site:c.site,who:c.who,code:c.code,until:c.until||null,rate:()=>c.rate,cap:c.cap||null,cond:'직접 추가한 쿠폰'+(c.until?` · ${c.until}까지`:'')}));
+ for(const p of [...PROMOS,...customs]){
+  if(p.site!==site.id)continue;
+  if(p.until&&p.until<TODAY)continue;
+  const ok=p.who==='모두'||(p.who==='신규회원'?st.newbie:st.cards.includes(p.who));
+  if(!ok)continue;
+  if(p.min&&price<p.min)continue;
+  const r=p.rate(st.dest);let d=room*r/100;if(p.cap)d=Math.min(d,p.cap);
+  list.push({label:`${p.who==='모두'?(p.code?`코드 ${p.code}`:'공용 코드'):p.who} ${r}%`,disc:d,usd:!!p.usd,how:(p.verified?'[공식 확인] ':p.cond==='직접 추가한 쿠폰'||String(p.cond).startsWith('직접 추가')?'':'[미검증] ')+(p.code?`코드 ${p.code} · `:'')+p.cond,fee:0});
+ }
+ for(const o of list){
+  const foreign=o.disc>0&&(o.usd||(st.dest!=='국내'&&site.usd));
+  o.fee=foreign?(price-o.disc)*st.fee/100:0;
+  o.total=price-o.disc+o.fee;
+ }
+ return list.sort((a,b)=>a.total-b.total)[0];
+}
+function render(){
+ const rows=SITES.filter(s=>+st.prices[s.id]>0).map(s=>({s,price:+st.prices[s.id],o:options(s,+st.prices[s.id])})).sort((a,b)=>a.o.total-b.o.total);
+ if(!rows.length){$('out').innerHTML='<p class="small">카드를 고르고 가격을 하나 이상 넣으면 결과가 나와요.</p>';return}
+ const top=rows[0];const cheapestShown=Math.min(...rows.map(r=>r.price));
+ const shownTop=rows.find(r=>r.price===cheapestShown);
+ const diff=shownTop.o.total-top.o.total;
+ $('out').innerHTML=`<div class="best"><div class="small">가장 싸게 내는 곳</div><div class="big">${top.s.name} · ${won(top.o.total)}</div><div>${esc(top.o.label)}${top.o.fee?` · 해외결제 수수료 약 ${won(top.o.fee)} 포함`:''}</div>${shownTop!==top&&diff>0?`<div class="save">표시가만 보면 ${shownTop.s.name} 가격이 제일 싸 보이지만, 실제로는 ${top.s.name}에서 ${won(diff)} 더 싸게 낼 수 있어요.</div>`:''}</div>
+ <div class="res">${rows.map((r,i)=>`<div class="r ${i===0?'top':''}"><div class="n">${i+1}</div><div><b>${r.s.name}</b> <span class="tag">표시 ${won(r.price)}</span><div class="how">${esc(r.o.label)} · ${esc(r.o.how)}${r.o.fee?` · 수수료 ${won(r.o.fee)}`:''}</div></div><div class="p">${won(r.o.total)}</div></div>`).join('')}</div>
+ ${st.cards.length?'':'<p class="small" style="margin-top:10px">카드를 고르지 않아서 공용 코드만 반영했어요.</p>'}`;
+}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;st.cards=st.cards.includes(c)?st.cards.filter(x=>x!==c):[...st.cards,c];b.setAttribute('aria-pressed',st.cards.includes(c));save();render()});
+$('dest').addEventListener('change',e=>{st.dest=e.target.value;save();render()});
+$('fee').addEventListener('input',e=>{st.fee=+e.target.value||0;save();render()});
+$('tax').addEventListener('input',e=>{st.tax=+e.target.value||0;save();render()});
+$('sites').addEventListener('input',e=>{if(e.target.dataset.s){st.prices[e.target.dataset.s]=e.target.value;save();render()}if(e.target.id==='newbie'){st.newbie=e.target.checked;save();render()}});
+$('sites').addEventListener('change',e=>{if(e.target.id==='newbie'){st.newbie=e.target.checked;save();render()}});
+$('sample').addEventListener('click',()=>{st.prices={agoda:312000,hotels:328000,trip:318000,booking:309000,direct:335000};for(const i of document.querySelectorAll('[data-s]'))i.value=st.prices[i.dataset.s];if(!st.cards.length){st.cards=['KB국민','신한'];for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',st.cards.includes(b.dataset.c))}$('sampleNote').textContent='예시 값이에요. 오사카 호텔 2박을 가정한 가상 가격이고 실제 시세가 아니에요.';save();render()});
+$('clear').addEventListener('click',()=>{st.prices={};for(const i of document.querySelectorAll('[data-s]'))i.value='';$('sampleNote').textContent='';save();render()});
+
+$('ckSite').innerHTML=SITES.filter(s=>s.id!=='direct').map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+const siteName=id=>SITES.find(s=>s.id===id).name;
+function renderMine(){
+ $('mine').innerHTML=st.custom.length?'<div class="small" style="border:0;padding:0">계산에 넣은 내 쿠폰</div>'+st.custom.map((c,i)=>`<div><span>${siteName(c.site)} · ${esc(c.code||'코드 없음')} · ${c.rate}%${c.cap?` · 최대 ${won(c.cap)}`:''}${c.who!=='모두'?` · ${esc(c.who)}카드`:''}${c.until?` · ${c.until}까지`:''}</span><button type="button" data-del="${i}">빼기</button></div>`).join(''):'';
+}
+function check(){
+ const site=$('ckSite').value,code=$('ckCode').value.trim().toUpperCase();
+ const out=$('ckOut');
+ if(!code){out.innerHTML='<div class="verdict warn"><b>코드를 넣어 주세요.</b></div>';return}
+ const ex=EXPIRED.find(e=>e.code===code&&e.site===site);
+ if(ex&&ex.until<TODAY){out.innerHTML=`<div class="verdict no"><b>✗ 기간이 끝난 코드예요.</b><p>${esc(ex.cond)} · ${ex.until}까지였어요. 블로그 글이 업데이트되지 않은 경우가 많아요.</p></div>`;return}
+ const p=PROMOS.find(x=>x.code===code&&x.site===site);
+ const other=PROMOS.find(x=>x.code===code&&x.site!==site)||EXPIRED.find(x=>x.code===code&&x.site!==site);
+ if(!p&&other){out.innerHTML=`<div class="verdict warn"><b>△ 다른 사이트 코드예요.</b><p>이 코드는 ${siteName(other.site)}용이에요. 사이트를 바꿔서 다시 확인해 보세요.</p></div>`;return}
+ if(p){
+  if(p.until&&p.until<TODAY){out.innerHTML=`<div class="verdict no"><b>✗ 기간이 끝난 코드예요.</b><p>${p.until}까지였어요.</p></div>`;return}
+  const r=p.rate(st.dest);
+  const mineOk=p.who==='모두'||st.cards.includes(p.who)||(p.who==='신규회원'&&st.newbie);
+  if(!mineOk){out.innerHTML=`<div class="verdict warn"><b>△ 살아 있는 코드지만, ${esc(p.who)}카드가 있어야 해요.</b><p>${r}% · ${esc(p.cond)}. 위에서 ${esc(p.who)}카드를 고르면 계산에 자동으로 들어가요.</p></div>`;return}
+  const price=+st.prices[site]||0;
+  let extra='';if(price){const room=price/(1+st.tax/100);let d=room*r/100;if(p.cap)d=Math.min(d,p.cap);extra=` 지금 넣은 ${siteName(site)} 가격 기준으로 약 ${won(d)} 깎여요.`}
+  out.innerHTML=`<div class="verdict ok"><b>✓ 쓸 수 있어요.</b><p>${r}%${p.cap?` · 최대 ${won(p.cap)}`:''} · ${esc(p.cond)}${p.until?` · ${p.until}까지`:''}.${extra} 이미 결과 계산에 들어가 있어요.</p></div>`;return;
+ }
+ out.innerHTML=`<div class="verdict warn"><b>? 처음 보는 코드예요.</b><p>제가 가진 목록에 없어서 진짜인지는 확인할 수 없어요. 코드 설명에 적힌 조건을 넣으면 다른 할인과 비교해 드릴게요.</p>
+ <div class="addf">
+  <label>할인율(%)<input id="adRate" type="number" step="0.5" inputmode="decimal" placeholder="예: 8"></label>
+  <label>최대 할인(원)<input id="adCap" type="number" step="1000" inputmode="numeric" placeholder="없으면 비움"></label>
+  <label>필요한 카드<select id="adWho"><option>모두</option>${CARDS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+  <label>예약 기한<input id="adUntil" type="date"></label>
+ </div>
+ <div class="row"><button type="button" id="adBtn">계산에 넣기</button></div></div>`;
+}
+$('ckBtn').addEventListener('click',check);
+$('ckCode').addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+$('ckOut').addEventListener('click',e=>{
+ if(e.target.id!=='adBtn')return;
+ const rate=+$('adRate').value;if(!(rate>0&&rate<100)){$('adRate').focus();return}
+ const until=$('adUntil').value||null;
+ if(until&&until<TODAY){$('ckOut').innerHTML='<div class="verdict no"><b>✗ 예약 기한이 이미 지났어요.</b></div>';return}
+ st.custom.push({site:$('ckSite').value,code:$('ckCode').value.trim().toUpperCase(),rate,cap:+$('adCap').value||null,who:$('adWho').value,until});
+ save();renderMine();render();
+ $('ckOut').innerHTML='<div class="verdict ok"><b>✓ 계산에 넣었어요.</b><p>조건에 맞으면 결과에 반영돼요. 결제 화면에서 할인 줄이 뜨는지 꼭 확인하세요.</p></div>';
+});
+$('mine').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;st.custom.splice(+i,1);save();renderMine();render()});
+renderMine();
+render();
+}
+</script>
+</body>
+</html>
